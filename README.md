@@ -89,6 +89,67 @@ The final HTML is a single file with inline CSS, inline application JavaScript, 
 
 Because of the CDN dependency, opening `dist/flight_globe.html` requires browser access to `unpkg.com`. The visualization does not fetch flight data at runtime. If the CDN cannot load, the page shows a visible error notice instead of silently staying blank.
 
+## GitHub Pages Deployment
+
+The generated page can be published through GitHub Pages so it is reachable from iPhone Safari with a public HTTPS URL. The deployment artifact is still the single HTML file at `dist/flight_globe.html`; no server-side code is required.
+
+### Option A: Publish From `dist/`
+
+Use this when you want to keep the current file path:
+
+```bash
+python3 scripts/fetch_or_prepare_data.py
+python3 scripts/validate_data.py
+python3 scripts/build_single_html.py
+git add README.md data/ reports/ scripts/ templates/ dist/flight_globe.html
+git commit -m "Build flight globe for GitHub Pages"
+git push
+```
+
+In GitHub:
+
+1. Open the repository settings.
+2. Go to **Pages**.
+3. Set **Build and deployment** to **Deploy from a branch**.
+4. Select the branch you pushed, usually `main`.
+5. If GitHub allows `/dist` as the publishing folder for the repository type, choose it. Otherwise use Option B below.
+
+The public URL will be similar to:
+
+```text
+https://<github-user>.github.io/<repo-name>/flight_globe.html
+```
+
+Open that URL in iPhone Safari. The first load may take a little longer because Safari must download Three.js from the CDN and initialize WebGL.
+
+### Option B: Publish As Root `index.html`
+
+GitHub Pages commonly supports publishing from the repository root or `/docs`. If `/dist` is not available in your Pages settings, copy the built file to `index.html` before committing:
+
+```bash
+python3 scripts/fetch_or_prepare_data.py
+python3 scripts/validate_data.py
+python3 scripts/build_single_html.py
+cp dist/flight_globe.html index.html
+git add README.md data/ reports/ scripts/ templates/ dist/flight_globe.html index.html
+git commit -m "Publish flight globe page"
+git push
+```
+
+Then configure GitHub Pages to publish from the repository root. The public URL will be:
+
+```text
+https://<github-user>.github.io/<repo-name>/
+```
+
+### iPhone Safari Notes
+
+- Use the HTTPS GitHub Pages URL, not a local `file://` path.
+- Make sure the iPhone has network access to `https://unpkg.com`, because Three.js and OrbitControls are loaded from that CDN.
+- If the CDN is blocked or unavailable, the page displays a visible Three.js load error notice.
+- WebGL must be enabled in Safari. Modern iPhone Safari supports this by default.
+- The embedded dataset remains sample data unless the data preparation script is connected to a legitimate Flightradar24 API/export source and validation is rerun.
+
 ## Visual Features
 
 - dark space background with dense starfield
