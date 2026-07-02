@@ -91,12 +91,17 @@ Because of the CDN dependency, opening `dist/flight_globe.html` requires browser
 
 ## Visual Features
 
-- dark space background
-- 3D textured Earth with recognizable simplified continents and oceans
-- atmospheric glow
-- 70 glowing airport points
-- 435 glowing route arcs
-- animated flowing flight markers along routes
-- hover tooltip for airports and routes
+- dark space background with dense starfield
+- higher-resolution procedural 3D Earth texture with clearer continents, oceans, coastline glow, polar ice, latitude/longitude grid haze, and subtle city-light emissive map
+- bump-mapped surface and a translucent moving cloud layer
+- stronger atmospheric rim glow
+- 70 glowing airport points with larger invisible hover hit targets
+- 435 glowing route arcs with layered halo/core strokes
+- animated flight markers with per-route speed variation and extra pulses on longer or busier sample routes
+- hover tooltip for airports and routes with improved route hit threshold and route highlight feedback
 - right-side stats panel with data source and generated time
 - drag rotation, wheel zoom, and slow auto-rotation
+
+## Second-Round Visual Optimization Notes
+
+The second pass keeps the existing data pipeline and single-file HTML output. It improves the generated template rather than replacing the app architecture: the same JSON payload is embedded by `scripts/build_single_html.py`, and `scripts/validate_data.py` still enforces the 70-airport / 435-route contract.

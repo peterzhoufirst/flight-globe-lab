@@ -1,7 +1,7 @@
 # Flight Globe Data Validation Report
 
 validation_status = PASS
-validated_at_utc = 2026-07-02T14:58:36+00:00
+validated_at_utc = 2026-07-02T15:19:43+00:00
 airports_count = 70
 routes_count = 435
 data_source = Deterministic sample data generated locally; not real Flightradar24 traffic
