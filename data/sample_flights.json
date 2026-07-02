@@ -4,7 +4,7 @@
     "source_name": "Deterministic sample data generated locally; not real Flightradar24 traffic",
     "uses_real_flightradar24_data": false,
     "reason": "FLIGHTRADAR24_API_KEY was not set, so the official API was not called.",
-    "generated_at": "2026-07-02T15:19:43+00:00",
+    "generated_at": "2026-07-02T15:40:37+00:00",
     "api_integration_note": "Set FLIGHTRADAR24_API_KEY and implement the official endpoint mapping in scripts/fetch_or_prepare_data.py. Do not scrape web pages or bypass access controls."
   },
   "notes": [

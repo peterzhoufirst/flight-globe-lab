@@ -22,6 +22,8 @@
     .tooltip { position: fixed; z-index: 10; pointer-events: none; opacity: 0; transform: translate(12px, 12px); min-width: 190px; max-width: 280px; padding: 10px 12px; border-radius: 7px; border: 1px solid rgba(126, 214, 255, .35); background: rgba(3, 9, 17, .9); box-shadow: 0 18px 42px rgba(0,0,0,.45); color: #dcefff; font-size: 12px; line-height: 1.35; transition: opacity .12s ease; }
     .tooltip .title { font-size: 13px; font-weight: 700; color: #ffffff; margin-bottom: 5px; }
     .tooltip .muted { color: #9fb8d0; }
+    .tooltip .code { display: inline-block; margin-top: 5px; padding: 3px 6px; border-radius: 4px; background: rgba(100, 205, 255, .12); border: 1px solid rgba(100, 205, 255, .22); color: #dff8ff; font-size: 11px; letter-spacing: .06em; }
+    .cdn-error { position: fixed; inset: auto 18px 18px 18px; display: none; z-index: 20; max-width: 760px; padding: 14px 16px; border-radius: 8px; border: 1px solid rgba(255, 197, 97, .45); background: rgba(15, 13, 9, .92); color: #ffe6ae; box-shadow: 0 18px 48px rgba(0,0,0,.45); font-size: 13px; line-height: 1.45; }
     @media (max-width: 680px) { .hud { left: 12px; right: 12px; top: 12px; } .notice { left: 12px; right: 12px; bottom: 12px; width: auto; } .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
 </head>
@@ -40,11 +42,26 @@
   </aside>
   <div id="sampleNotice" class="notice">Sample data disclosure: this visualization is generated from deterministic sample routes because no configured Flightradar24 official API export/key was available. It is not real Flightradar24 traffic.</div>
   <div id="tooltip" class="tooltip"></div>
+  <div id="cdnError" class="cdn-error">Three.js failed to load from the CDN. Check network access to unpkg.com, then reload this single-file visualization. The embedded dataset remains local and unchanged.</div>
 
+  <script>
+    window.__flightGlobeStarted = false;
+    window.addEventListener('error', () => {
+      setTimeout(() => {
+        if (!window.__flightGlobeStarted) document.getElementById('cdnError').style.display = 'block';
+      }, 800);
+    });
+    setTimeout(() => {
+      if (!window.__flightGlobeStarted) document.getElementById('cdnError').style.display = 'block';
+    }, 4200);
+  </script>
   <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    window.__flightGlobeStarted = true;
+    document.getElementById('cdnError').style.display = 'none';
 
     const FLIGHT_DATA = __FLIGHT_DATA_JSON__;
     const airports = FLIGHT_DATA.airports;
@@ -140,72 +157,126 @@
       lightsCanvas.width = canvas.width; lightsCanvas.height = canvas.height;
       const lights = lightsCanvas.getContext('2d');
       const rand = mulberry32(48271);
-      const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      ocean.addColorStop(0, '#16365b'); ocean.addColorStop(.32, '#092443'); ocean.addColorStop(.68, '#061933'); ocean.addColorStop(1, '#031124');
-      ctx.fillStyle = ocean; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      bump.fillStyle = '#07101a'; bump.fillRect(0, 0, bumpCanvas.width, bumpCanvas.height);
+      const p = (lon, lat) => [(lon + 180) / 360 * canvas.width, (90 - lat) / 180 * canvas.height];
 
-      for (let i = 0; i < 36000; i++) {
+      const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      ocean.addColorStop(0, '#123c62'); ocean.addColorStop(.25, '#092a4d'); ocean.addColorStop(.55, '#061a36'); ocean.addColorStop(.82, '#072044'); ocean.addColorStop(1, '#0d365c');
+      ctx.fillStyle = ocean; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      bump.fillStyle = '#050d18'; bump.fillRect(0, 0, bumpCanvas.width, bumpCanvas.height);
+
+      for (let i = 0; i < 46000; i++) {
         const x = rand() * canvas.width, y = rand() * canvas.height;
-        const alpha = 0.018 + rand() * 0.036;
-        ctx.fillStyle = `rgba(76,151,201,${alpha})`;
-        ctx.fillRect(x, y, 1 + rand() * 4.5, 1);
+        const lat = 90 - y / canvas.height * 180;
+        const shelfTint = Math.max(0, 1 - Math.abs(lat) / 90) * 0.018;
+        ctx.fillStyle = `rgba(82,165,210,${0.012 + rand() * 0.03 + shelfTint})`;
+        ctx.fillRect(x, y, 1 + rand() * 3.8, 1);
       }
       for (let lat = -70; lat <= 70; lat += 10) {
         const y = (90 - lat) / 180 * canvas.height;
-        ctx.strokeStyle = lat === 0 ? 'rgba(95,176,220,.16)' : 'rgba(95,176,220,.055)';
-        ctx.lineWidth = lat === 0 ? 1.6 : .75;
+        ctx.strokeStyle = lat === 0 ? 'rgba(95,176,220,.13)' : 'rgba(95,176,220,.044)';
+        ctx.lineWidth = lat === 0 ? 1.4 : .65;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
       }
       for (let lon = -180; lon <= 180; lon += 15) {
         const x = (lon + 180) / 360 * canvas.width;
-        ctx.strokeStyle = 'rgba(95,176,220,.045)'; ctx.lineWidth = .7;
+        ctx.strokeStyle = 'rgba(95,176,220,.038)'; ctx.lineWidth = .65;
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
       }
 
-      const p = (lon, lat) => [(lon + 180) / 360 * canvas.width, (90 - lat) / 180 * canvas.height];
       const continents = [
-        { fill: '#2f6b54', hi: '#78a67a', points: [[-168,72],[-146,70],[-128,63],[-116,55],[-98,50],[-82,49],[-67,45],[-55,31],[-72,20],[-91,17],[-107,23],[-122,35],[-132,49],[-160,57]] },
-        { fill: '#37775b', hi: '#8eb477', points: [[-83,13],[-73,10],[-61,2],[-50,-10],[-42,-23],[-49,-39],[-55,-55],[-69,-50],[-75,-33],[-81,-13]] },
-        { fill: '#345f4e', hi: '#89a66f', points: [[-10,36],[3,51],[22,61],[48,65],[74,58],[100,56],[132,52],[160,60],[178,50],[148,37],[121,25],[105,7],[82,9],[69,25],[48,18],[33,7],[28,-26],[18,-35],[4,-30],[-6,-5],[-18,14]] },
-        { fill: '#3a765a', hi: '#9ab676', points: [[-17,33],[6,36],[26,30],[41,13],[39,-8],[31,-28],[18,-35],[3,-31],[-8,-12],[-13,8]] },
-        { fill: '#3f8063', hi: '#a3be84', points: [[112,-10],[134,-14],[154,-27],[145,-43],[118,-38],[110,-24]] },
-        { fill: '#5d826d', hi: '#adc29c', points: [[-53,72],[-35,76],[-18,67],[-35,59],[-49,61]] },
-        { fill: '#426f59', hi: '#9bb182', points: [[43,-12],[51,-17],[49,-25],[44,-24]] },
-        { fill: '#e5edf2', hi: '#ffffff', points: [[-180,-64],[-120,-70],[-60,-66],[0,-72],[62,-66],[126,-72],[180,-66],[180,-90],[-180,-90]] },
-        { fill: '#e8f0f5', hi: '#ffffff', points: [[-180,78],[-120,82],[-40,78],[40,84],[120,78],[180,82],[180,90],[-180,90]] }
+        { name: 'North America', fill: '#386f4d', points: [[-168,71],[-150,72],[-138,69],[-125,61],[-112,58],[-101,53],[-86,52],[-72,47],[-58,51],[-52,43],[-65,35],[-78,27],[-82,18],[-96,16],[-105,22],[-116,31],[-125,42],[-134,53],[-150,58],[-166,63]] },
+        { name: 'Central America', fill: '#40764f', points: [[-101,22],[-91,19],[-84,16],[-78,9],[-83,7],[-91,13],[-100,17]] },
+        { name: 'South America', fill: '#3f7b52', points: [[-82,12],[-72,9],[-62,2],[-52,-8],[-45,-18],[-39,-24],[-47,-39],[-55,-55],[-66,-52],[-72,-38],[-78,-24],[-81,-8]] },
+        { name: 'Greenland', fill: '#dbeaf0', points: [[-54,83],[-32,81],[-18,72],[-30,61],[-48,59],[-62,68]] },
+        { name: 'Europe', fill: '#4b7650', points: [[-11,36],[-8,44],[2,50],[12,55],[25,60],[38,57],[44,49],[31,42],[18,40],[8,36]] },
+        { name: 'Africa', fill: '#7a7045', points: [[-18,35],[0,37],[20,33],[34,24],[43,8],[39,-8],[31,-28],[17,-35],[3,-31],[-8,-12],[-15,9]] },
+        { name: 'Asia', fill: '#4d7147', points: [[28,41],[45,55],[70,62],[98,60],[124,55],[150,60],[177,52],[158,42],[137,34],[119,23],[104,8],[88,9],[78,21],[65,25],[53,17],[43,28],[32,31]] },
+        { name: 'Arabia India', fill: '#9b8147', points: [[38,30],[54,26],[66,22],[77,9],[75,0],[66,7],[58,17],[49,15],[43,22]] },
+        { name: 'Southeast Asia', fill: '#4f7d50', points: [[95,22],[108,16],[120,7],[124,-5],[112,-8],[103,2],[94,9]] },
+        { name: 'Australia', fill: '#9a794c', points: [[112,-10],[129,-12],[146,-18],[154,-28],[145,-43],[125,-39],[113,-30],[110,-20]] },
+        { name: 'Madagascar', fill: '#52764f', points: [[43,-12],[51,-17],[49,-25],[44,-25]] },
+        { name: 'Antarctica', fill: '#edf5f8', points: [[-180,-63],[-150,-68],[-118,-66],[-88,-71],[-55,-68],[-24,-73],[8,-69],[38,-72],[72,-66],[108,-70],[144,-66],[180,-70],[180,-90],[-180,-90]] }
       ];
-      function land(poly) {
-        const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        gradient.addColorStop(0, poly.hi);
-        gradient.addColorStop(.18, poly.fill);
-        gradient.addColorStop(1, '#173b32');
-        ctx.beginPath();
-        poly.points.forEach(([lon, lat], i) => { const [x, y] = p(lon, lat); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-        ctx.closePath();
-        ctx.fillStyle = gradient; ctx.fill();
-        ctx.strokeStyle = 'rgba(194,226,197,.48)'; ctx.lineWidth = 5.5; ctx.stroke();
-        ctx.strokeStyle = 'rgba(42,222,255,.23)'; ctx.lineWidth = 11; ctx.stroke();
-        bump.beginPath();
-        poly.points.forEach(([lon, lat], i) => { const [x, y] = p(lon, lat); i ? bump.lineTo(x, y) : bump.moveTo(x, y); });
-        bump.closePath(); bump.fillStyle = '#9fa88c'; bump.fill();
-      }
-      continents.forEach(land);
 
-      for (let i = 0; i < 18000; i++) {
+      function pathPoly(target, points) {
+        target.beginPath();
+        points.forEach(([lon, lat], i) => { const [x, y] = p(lon, lat); i ? target.lineTo(x, y) : target.moveTo(x, y); });
+        target.closePath();
+      }
+      function clipped(poly, draw) {
+        ctx.save(); pathPoly(ctx, poly.points); ctx.clip(); draw(); ctx.restore();
+      }
+      function drawOval(lon, lat, rx, ry, color, alpha = 1, target = ctx) {
+        const [x, y] = p(lon, lat);
+        target.save(); target.translate(x, y); target.scale(rx * canvas.width / 360, ry * canvas.height / 180);
+        target.fillStyle = color.replace('ALPHA', alpha.toFixed(3));
+        target.beginPath(); target.arc(0, 0, 1, 0, Math.PI * 2); target.fill(); target.restore();
+      }
+      function terrain(poly) {
+        const [x0, y0] = p(-170, 80);
+        const [x1, y1] = p(170, -60);
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, '#7fa868'); g.addColorStop(.22, poly.fill); g.addColorStop(.58, '#806a43'); g.addColorStop(1, '#263c34');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < 1800; i++) {
+          const x = rand() * canvas.width, y = rand() * canvas.height;
+          ctx.fillStyle = `rgba(220,232,185,${0.012 + rand() * 0.045})`;
+          ctx.fillRect(x, y, 1 + rand() * 5, 1 + rand() * 2);
+        }
+      }
+      function drawLand(poly) {
+        pathPoly(ctx, poly.points);
+        ctx.strokeStyle = 'rgba(63,191,224,.22)'; ctx.lineWidth = 34; ctx.stroke();
+        ctx.strokeStyle = 'rgba(118,218,236,.32)'; ctx.lineWidth = 14; ctx.stroke();
+        clipped(poly, () => terrain(poly));
+        pathPoly(ctx, poly.points);
+        ctx.strokeStyle = 'rgba(226,244,218,.64)'; ctx.lineWidth = 4.8; ctx.stroke();
+        ctx.strokeStyle = 'rgba(20,54,45,.42)'; ctx.lineWidth = 1.4; ctx.stroke();
+        pathPoly(bump, poly.points); bump.fillStyle = poly.name === 'Antarctica' || poly.name === 'Greenland' ? '#dfe8ec' : '#9b9d7f'; bump.fill();
+      }
+      continents.forEach(drawLand);
+
+      const terrainOverlays = [
+        [-105, 43, 9, 18, 'rgba(93,76,62,ALPHA)', .42], [-73, -23, 5, 26, 'rgba(83,67,58,ALPHA)', .5],
+        [15, 22, 30, 12, 'rgba(211,174,91,ALPHA)', .58], [45, 24, 18, 9, 'rgba(206,162,80,ALPHA)', .45],
+        [78, 31, 20, 8, 'rgba(125,108,91,ALPHA)', .62], [87, 33, 14, 4, 'rgba(231,231,218,ALPHA)', .45],
+        [135, -25, 22, 12, 'rgba(201,143,73,ALPHA)', .52], [30, -2, 10, 18, 'rgba(68,91,55,ALPHA)', .3]
+      ];
+      terrainOverlays.forEach(([lon, lat, rx, ry, color, alpha]) => drawOval(lon, lat, rx, ry, color, alpha));
+      const ridgeLines = [
+        [[-122,58],[-116,46],[-110,35],[-103,25]], [[-78,8],[-75,-10],[-72,-25],[-70,-43]],
+        [[5,45],[12,47],[19,45]], [[72,34],[82,32],[93,31],[103,29]], [[36,12],[40,2],[38,-8]]
+      ];
+      ridgeLines.forEach(line => {
+        ctx.beginPath(); line.forEach(([lon, lat], i) => { const [x, y] = p(lon, lat); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.strokeStyle = 'rgba(225,225,207,.38)'; ctx.lineWidth = 6; ctx.stroke();
+        ctx.strokeStyle = 'rgba(72,62,55,.42)'; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      for (let lat = 66; lat <= 88; lat += 2) {
+        const y = (90 - lat) / 180 * canvas.height;
+        const alpha = Math.min(.42, (lat - 64) / 38);
+        ctx.strokeStyle = `rgba(235,247,255,${alpha})`; ctx.lineWidth = 2 + (lat - 64) * .7;
+        ctx.beginPath(); ctx.moveTo(0, y + Math.sin(lat) * 9); ctx.bezierCurveTo(canvas.width*.25, y - 18, canvas.width*.65, y + 28, canvas.width, y - 8); ctx.stroke();
+      }
+      const southIce = ctx.createLinearGradient(0, canvas.height * .82, 0, canvas.height);
+      southIce.addColorStop(0, 'rgba(235,247,255,0)'); southIce.addColorStop(.36, 'rgba(235,247,255,.34)'); southIce.addColorStop(1, 'rgba(255,255,255,.82)');
+      ctx.fillStyle = southIce; ctx.fillRect(0, canvas.height * .72, canvas.width, canvas.height * .28);
+
+      for (let i = 0; i < 22000; i++) {
         const x = rand() * canvas.width, y = rand() * canvas.height;
         const nearPole = Math.abs(y / canvas.height - .5) * 2;
-        ctx.fillStyle = `rgba(223,238,215,${0.018 + rand() * 0.06 * (1 - nearPole * .45)})`;
-        ctx.fillRect(x, y, 1 + rand() * 2.8, 1 + rand() * 1.4);
+        ctx.fillStyle = `rgba(230,238,216,${0.012 + rand() * 0.045 * (1 - nearPole * .5)})`;
+        ctx.fillRect(x, y, 1 + rand() * 2.2, 1 + rand() * 1.2);
       }
       const cityClusters = airports.map(a => p(a.longitude, a.latitude));
       cityClusters.forEach(([x, y], i) => {
-        const radius = 8 + (i % 7) * 2;
-        const g = lights.createRadialGradient(x, y, 0, x, y, radius * 2.8);
-        g.addColorStop(0, 'rgba(255,221,132,.95)');
-        g.addColorStop(.25, 'rgba(255,175,80,.34)');
-        g.addColorStop(1, 'rgba(255,175,80,0)');
-        lights.fillStyle = g; lights.beginPath(); lights.arc(x, y, radius * 2.8, 0, Math.PI * 2); lights.fill();
+        const radius = 7 + (i % 6) * 1.5;
+        const g = lights.createRadialGradient(x, y, 0, x, y, radius * 2.5);
+        g.addColorStop(0, 'rgba(255,222,142,.9)');
+        g.addColorStop(.25, 'rgba(255,178,82,.26)');
+        g.addColorStop(1, 'rgba(255,178,82,0)');
+        lights.fillStyle = g; lights.beginPath(); lights.arc(x, y, radius * 2.5, 0, Math.PI * 2); lights.fill();
       });
       const map = new THREE.CanvasTexture(canvas);
       const bumpMap = new THREE.CanvasTexture(bumpCanvas);
@@ -223,11 +294,11 @@
       const ctx = canvas.getContext('2d');
       const rand = mulberry32(98123);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let i = 0; i < 520; i++) {
+      for (let i = 0; i < 420; i++) {
         const x = rand() * canvas.width, y = rand() * canvas.height;
-        const w = 60 + rand() * 220, h = 10 + rand() * 42;
+        const w = 52 + rand() * 190, h = 8 + rand() * 32;
         const g = ctx.createRadialGradient(x, y, 0, x, y, w);
-        g.addColorStop(0, `rgba(235,247,255,${0.04 + rand() * 0.12})`);
+        g.addColorStop(0, `rgba(235,247,255,${0.025 + rand() * 0.075})`);
         g.addColorStop(1, 'rgba(235,247,255,0)');
         ctx.fillStyle = g;
         ctx.save(); ctx.translate(x, y); ctx.scale(1, h / w); ctx.beginPath(); ctx.arc(0, 0, w, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -258,7 +329,7 @@
 
     const cloudLayer = new THREE.Mesh(
       new THREE.SphereGeometry(2.018, 128, 128),
-      new THREE.MeshLambertMaterial({ map: createCloudTexture(), transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending })
+      new THREE.MeshLambertMaterial({ map: createCloudTexture(), transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending })
     );
     globe.add(cloudLayer);
 
@@ -268,7 +339,7 @@
         transparent: true, blending: THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false,
         uniforms: { glowColor: { value: new THREE.Color(0x3aa7ff) } },
         vertexShader: 'varying vec3 vNormal; void main(){ vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        fragmentShader: 'uniform vec3 glowColor; varying vec3 vNormal; void main(){ float intensity = pow(0.86 - dot(vNormal, vec3(0.0,0.0,1.0)), 2.65); gl_FragColor = vec4(glowColor, intensity * 0.88); }'
+        fragmentShader: 'uniform vec3 glowColor; varying vec3 vNormal; void main(){ float intensity = pow(0.82 - dot(vNormal, vec3(0.0,0.0,1.0)), 2.85); gl_FragColor = vec4(glowColor, intensity * 0.66); }'
       })
     );
     globe.add(atmosphere);
@@ -283,16 +354,25 @@
     const routeMeshes = [];
     const flowSprites = [];
     const airportByIata = new Map(airports.map(a => [a.iata, a]));
+    const airportRouteCounts = new Map();
+    routes.forEach(route => {
+      airportRouteCounts.set(route.origin_iata, (airportRouteCounts.get(route.origin_iata) || 0) + 1);
+      airportRouteCounts.set(route.destination_iata, (airportRouteCounts.get(route.destination_iata) || 0) + 1);
+    });
 
-    const airportMaterial = new THREE.MeshBasicMaterial({ color: 0xb8fbff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending });
+    const airportMaterial = new THREE.MeshBasicMaterial({ color: 0xc9fbff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending });
     const airportGlowMaterial = new THREE.MeshBasicMaterial({ color: 0x37d4ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false });
     const airportHitMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
     airports.forEach(airport => {
       const pos = lonLatToVector3(airport.latitude, airport.longitude, 2.025);
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 16), airportMaterial);
+      const routeWeight = airportRouteCounts.get(airport.iata) || 1;
+      const hubScale = 1 + Math.min(1.4, routeWeight / 46);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014 + Math.min(0.011, routeWeight / 4500), 16, 16), airportMaterial.clone());
+      dot.material.opacity = 0.82 + Math.min(0.16, routeWeight / 260);
       dot.position.copy(pos);
       dot.userData = { kind: 'airport', airport };
-      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.066, 18, 18), airportGlowMaterial);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.04 * hubScale, 18, 18), airportGlowMaterial.clone());
+      glow.material.opacity = 0.16 + Math.min(0.32, routeWeight / 140);
       glow.position.copy(pos);
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 12), airportHitMaterial);
       hit.position.copy(pos);
@@ -317,17 +397,17 @@
       const points = makeArc(start, end, altitude);
       const geometry = new THREE.BufferGeometry().setFromPoints(points);
       const halo = new THREE.Line(geometry, routeMaterial.clone());
-      halo.material.opacity = 0.11 + Math.min(0.24, route.flight_count / 620);
+      halo.material.opacity = 0.08 + Math.min(0.22, route.flight_count / 760);
       halo.userData = { kind: 'route', route, points, baseOpacity: halo.material.opacity };
       const core = new THREE.Line(geometry.clone(), routeCoreMaterial.clone());
-      core.material.opacity = 0.045 + Math.min(0.15, route.flight_count / 1100);
+      core.material.opacity = 0.065 + Math.min(0.16, route.flight_count / 1200);
       core.userData = { kind: 'route', route, points, baseOpacity: core.material.opacity };
       routeGroup.add(halo, core);
       routeMeshes.push(halo, core);
       const pulseCount = route.distance_km > 8200 || route.flight_count > 80 ? 2 : 1;
       for (let pulse = 0; pulse < pulseCount; pulse++) {
         const sprite = new THREE.Mesh(
-          new THREE.SphereGeometry(0.012 + Math.min(0.017, route.flight_count / 6500), 10, 10),
+          new THREE.SphereGeometry(0.007 + Math.min(0.008, route.flight_count / 9000), 10, 10),
           new THREE.MeshBasicMaterial({ color: (index + pulse) % 4 ? 0xb8f8ff : 0xffd36e, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
         );
         sprite.userData = {
@@ -352,7 +432,8 @@
       tooltip.style.top = `${event.clientY}px`;
       if (object.userData.kind === 'airport') {
         const a = object.userData.airport;
-        tooltip.innerHTML = `<div class="title">${a.name}</div><div>${a.city}, ${a.country}</div><div class="muted">IATA ${a.iata} · ICAO ${a.icao}</div>`;
+        const routeCount = airportRouteCounts.get(a.iata) || 0;
+        tooltip.innerHTML = `<div class="title">${a.name}</div><div class="muted">${a.country.toUpperCase()} · ${a.iata} · ${routeCount} routes</div><div class="code">${a.icao} · ${a.city}</div>`;
       } else {
         const r = object.userData.route;
         const origin = airportByIata.get(r.origin_iata);

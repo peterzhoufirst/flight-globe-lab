@@ -87,7 +87,7 @@ The final HTML is a single file with inline CSS, inline application JavaScript, 
 - `https://unpkg.com/three@0.160.0/build/three.module.js`
 - `https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js`
 
-Because of the CDN dependency, opening `dist/flight_globe.html` requires browser access to `unpkg.com`. The visualization does not fetch flight data at runtime.
+Because of the CDN dependency, opening `dist/flight_globe.html` requires browser access to `unpkg.com`. The visualization does not fetch flight data at runtime. If the CDN cannot load, the page shows a visible error notice instead of silently staying blank.
 
 ## Visual Features
 
@@ -105,3 +105,7 @@ Because of the CDN dependency, opening `dist/flight_globe.html` requires browser
 ## Second-Round Visual Optimization Notes
 
 The second pass keeps the existing data pipeline and single-file HTML output. It improves the generated template rather than replacing the app architecture: the same JSON payload is embedded by `scripts/build_single_html.py`, and `scripts/validate_data.py` still enforces the 70-airport / 435-route contract.
+
+## Third-Round Visual Optimization Notes
+
+The third pass focuses on a more realistic Earth read while keeping the same data flow. The procedural texture now uses built-in simplified continent polygons for North America, South America, Europe, Africa, Asia, Australia, Greenland, Madagascar, and Antarctica. It adds latitude-aware polar ice, clearer coastline/shelf glow, desert and mountain overlays, subtler clouds, reduced atmospheric overexposure, smaller flight particles, stronger hub airport glow based on route count, professional airport labels, and a visible CDN failure notice.
